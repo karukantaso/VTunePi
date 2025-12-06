@@ -1,0 +1,59 @@
+import cv2, socket, struct, time
+from pythonosc.udp_client import SimpleUDPClient
+
+PC_IP = "192.168.0.109"   # あなたのPCのIPv4アドレス
+PC_PORT = 39541
+
+vmc_client = SimpleUDPClient(PC_IP, PC_PORT)
+
+# 高速カメラ設定
+cap = cv2.VideoCapture(0)
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)    # **320x240高速**
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+cap.set(cv2.CAP_PROP_FPS, 30)
+
+face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+print("🚀 RPi5 ULTIMATE VTuber Tracker 60FPS (60秒自動 or Ctrl+C)")
+print("📱 顔テスト → OSC送信 → VSeeFace同期確認")
+
+start_time = time.time()
+frame_count = 0
+
+try:
+    while time.time() - start_time < 60:  # **60秒自動終了**
+        ret, frame = cap.read()
+        if not ret: continue
+        
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        # **高速パラメータ**
+        faces = face_cascade.detectMultiScale(gray, 1.2, 3, 0, (50,50))
+        
+        frame_count += 1
+        fps = frame_count / (time.time() - start_time)
+        
+        if len(faces) > 0:
+            (x, y, w, h) = faces[0]
+            eye_y = float(y) / 240.0
+            mouth_y = float(y + h) / 240.0
+            head_x = float(x + w/2) / 320.0
+
+            # 0.0〜1.0の範囲にクリップ（念のため）
+            mouth_open = max(0.0, min(1.0, mouth_y))
+
+            # VMC: MouthOpen だけ送信
+            # /VMC/Ext/Blend/Val (string name, float value)
+            vmc_client.send_message("/VMC/Ext/Blend/Val", ["JawOpen", float(mouth_open)])
+            # 反映トリガ
+            vmc_client.send_message("/VMC/Ext/Blend/Apply", [])
+
+            print(f"⚡FPS:{fps:.1f} 👄MouthOpen:{mouth_open:.2f} (f:{frame_count})")
+        else:
+            print(f"⚡FPS:{fps:.1f} 😶 顔なし (f:{frame_count})")
+    
+except KeyboardInterrupt:
+    print("\n⏹️ Ctrl+C 正常終了")
+finally:
+    cap.release()
+    print(f"✅ ULTIMATE VTuber終了 | 総フレーム:{frame_count} | 平均FPS:{fps:.1f}")
