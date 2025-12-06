@@ -15,7 +15,10 @@ cap.set(cv2.CAP_PROP_FPS, 30)
 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-print("🚀 RPi5 ULTIMATE VTuber Tracker 60FPS (60秒自動 or Ctrl+C)")
+# 安全な終了ログ（変数未定義対応）
+frame_count = getattr(locals(), 'frame_count', 0)
+avg_fps = getattr(locals(), 'fps', 0.0) if 'fps' in locals() else 0.0
+print(f"✅ ULTIMATE VTuber終了  総フレーム:{frame_count}  平均FPS:{avg_fps:.1f}")
 print("📱 顔テスト → OSC送信 → VSeeFace同期確認")
 
 start_time = time.time()
@@ -56,4 +59,8 @@ except KeyboardInterrupt:
     print("\n⏹️ Ctrl+C 正常終了")
 finally:
     cap.release()
-    print(f"✅ ULTIMATE VTuber終了 | 総フレーム:{frame_count} | 平均FPS:{fps:.1f}")
+
+    # 62行目も19行目と同じ防御コードに統一
+    frame_count = getattr(locals(), 'frame_count', 0)
+    avg_fps = getattr(locals(), 'fps', 0.0) if 'fps' in locals() else 0.0
+    print(f"✅ ULTIMATE VTuber終了  総フレーム:{frame_count}  平均FPS:{avg_fps:.1f}")
