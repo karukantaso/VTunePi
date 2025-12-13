@@ -7,10 +7,24 @@ PC_PORT = 39541
 vmc_client = SimpleUDPClient(PC_IP, PC_PORT)
 
 # 高速カメラ設定
-cap = cv2.VideoCapture(0)
+'''
+cap = cv2.VideoCapture(
+    "v4l2src device=/dev/video0 ! video/x-raw, width=640, height=480, framerate=30/1 ! videoconvert ! appsink", 
+    cv2.CAP_GSTREAMER
+)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)    # **320x240高速**
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
 cap.set(cv2.CAP_PROP_FPS, 30)
+'''
+import numpy as np
+
+# フレームカウンタ初期化
+frame_count = 0
+fps = 0.0
+
+# テスト用固定画像（カメラ不要）
+ret, frame = True, np.zeros((480, 640, 3), dtype=np.uint8)
+frame_count += 1
 
 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -26,7 +40,8 @@ frame_count = 0
 
 try:
     while time.time() - start_time < 60:  # **60秒自動終了**
-        ret, frame = cap.read()
+        ret, frame = True, np.zeros((480, 640, 3), dtype=np.uint8)
+        #ret, frame = cap.read()
         if not ret: continue
         
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -58,7 +73,7 @@ try:
 except KeyboardInterrupt:
     print("\n⏹️ Ctrl+C 正常終了")
 finally:
-    cap.release()
+    #cap.release()
 
     # 62行目も19行目と同じ防御コードに統一
     frame_count = getattr(locals(), 'frame_count', 0)
